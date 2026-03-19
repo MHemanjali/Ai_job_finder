@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>AI Job Recommender</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col items-center p-6">
+
+  <h1 class="text-3xl font-bold text-blue-600 mb-6">🚀 AI-Based Job Recommendation System</h1>
+
+  <div class="bg-white p-6 rounded-2xl shadow-md w-full max-w-2xl">
+    <form id="resumeForm" class="flex flex-col gap-4">
+      <label class="font-semibold">Upload Your Resume:</label>
+      <input type="file" name="resume" accept=".pdf,.docx,.txt" class="p-2 border rounded-md"/>
+      <button type="submit" class="bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700">
+        Get Job Matches
+      </button>
+    </form>
+  </div>
+
+  <div id="results" class="mt-8 w-full max-w-4xl"></div>
+
+  <script>
+    const form = document.getElementById("resumeForm");
+    const resultsDiv = document.getElementById("results");
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const formData = new FormData(form);
+      resultsDiv.innerHTML = "<p class='text-gray-500'>Analyzing your resume and fetching jobs...</p>";
+
+      try {
+        const response = await fetch("http://127.0.0.1:5000/upload_resume", {
+          method: "POST",
+          body: formData
+        });
+
+        const data = await response.json();
+        resultsDiv.innerHTML = "";
+
+        if (data.skills && data.skills.length > 0) {
+          resultsDiv.innerHTML += `
+            <div class="mb-4 p-4 bg-green-50 border border-green-300 rounded-lg">
+              <h2 class="font-semibold">Extracted Skills:</h2>
+              <p class="text-gray-700">${data.skills.join(", ")}</p>
+            </div>
+          `;
+        }
+
+        if (data.jobs && data.jobs.length > 0) {
+          resultsDiv.innerHTML += `<h2 class="text-2xl font-bold mb-4">Top Job Matches</h2>`;
+          data.jobs.forEach(job => {
+            resultsDiv.innerHTML += `
+              <div class="bg-white p-4 mb-4 rounded-lg shadow hover:shadow-lg transition">
+                <h3 class="text-xl font-semibold text-blue-600">${job.title}</h3>
+                <p class="text-gray-700"><strong>Company:</strong> ${job.company}</p>
+                <p class="text-gray-500"><strong>Location:</strong> ${job.location}</p>
+                <a href="${job.url}" target="_blank"
+                   class="mt-2 inline-block bg-green-600 text-white px-3 py-1 rounded hover:bg-green-700">
+                  Apply Now
+                </a>
+              </div>
+            `;
+          });
+        } else {
+          resultsDiv.innerHTML += `<p class="text-red-500">No job matches found. Try another resume.</p>`;
+        }
+
+      } catch (error) {
+        console.error(error);
+        resultsDiv.innerHTML = `<p class="text-red-500">Error fetching jobs. Backend may be down.</p>`;
+      }
+    });
+  </script>
+</body>
+</html>
